@@ -49,6 +49,36 @@ makePlot({time_cz, time_dz}, ...
 
 %%
 
+close all;
+
+td_r = load("TD_r.mat").ans;
+td_dr = load("TD_dr.mat").ans;
+td_in = load("TD_in.mat").ans;
+
+figure
+stairs(td_in.Time, td_in.Data)
+hold on
+stairs(td_r.Time, td_r.Data)
+
+figure
+stairs(td_in.Time, td_in.Data)
+hold on
+stairs(td_dr.Time, td_dr.Data)
+
+labels = ["Input", "Output"];
+
+makePlot({td_in.Time, td_r.Time}, ...
+         {td_in.Data, td_r.Data}, ...
+         labels, "td_ref", ...
+         PlotTypes="stairs", YLabel="", YLim=[0 1]);
+
+makePlot({td_in.Time, td_dr.Time}, ...
+         {td_in.Data, abs(td_dr.Data)}, ...
+         labels, "td_dref", ...
+         PlotTypes="stairs", YLabel="");
+
+%%
+
 T = readtable('RUN0005.csv','HeaderLines',0,'ReadVariableNames',true);
 
 throttle = T.dshot_command;

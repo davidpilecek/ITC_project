@@ -1,7 +1,7 @@
 %% Vehicle parameters
 clc;clear;
 
-%%
+%
 Ts = 0.001;
 Ts_h = 0.05;
 
@@ -14,12 +14,13 @@ drag_area_m2 = hullArea.twin_hull_projected_m2;
 
 rho_air   = 1.225;      % Air density 
 rho_water = 1000;       % Water density
-Cd_water  = 1.0;     % Nominal heave drag coefficient [-]
-CdA_air   = 0.0;     % Effective passive airframe drag area [m^2]
+
+Cd_water  = 1.0;        % Nominal heave drag coefficient [-]
+CdA_air   = 0.0;        % Effective passive airframe drag area [m^2]
 
 g = 9.81;               % Gravity 
 
-Trot = 0.01;
+Trot = 0.06;
 
 % c_float = W/(rho_water*Area);
 % z_float = h/2 - c_float;
@@ -106,7 +107,7 @@ r0_angle = 1000;
 h0 = Ts;
 h0_angle = Ts * 10;
 
-r0_h = 1;
+r0_h = 1/2;
 h0_h = Ts_h;
 
 arm_L = 0.226;
@@ -114,6 +115,8 @@ arm_L = 0.226;
 km = 2.3077e-08;
 kf = 1.5715e-06;
 kf_dshot = 2.0447e-06;
+
+max_thrust = max_rad_s_2 * kf * W; % 
 
 Alloc = [ kf,     kf,     kf,     kf;
           0,  -kf*arm_L,      0,   kf*arm_L;
@@ -123,7 +126,7 @@ Alloc = [ kf,     kf,     kf,     kf;
 K_alloc = Alloc \ diag([W, 1, 1, 1]);
 
 % Discrete-time ADRC, wc, kESO, b0
-adrcD.z     =   makeADRC_D(3,  2,  1,     Ts_h);
+adrcD.z     =   makeADRC_D(7,  2.5,  1,     Ts_h);
 adrcD.roll     = makeADRC_D(15,  2.5,  (180/pi)*(1/Ixx), Ts);
 adrcD.pitch    = makeADRC_D(15,  2.5,  (180/pi)*(1/Iyy), Ts);
 
@@ -136,35 +139,20 @@ adrc.roll  = makeADRC(15,  2.5,  1/Ixx);
 adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
 adrc.yaw   = makeADRC(5,   8,  1/Izz);
 %%
-
-Ts = 0.001;
+Ts_h = 0.05;
 b0_h = 1;
-wc_h = 7;
-wo_h = 3 * wc_h;
+omegaCL = 5;
+kESO = 3;
 
-% Exact ZOH model for x = [height; vertical velocity; disturbance]
-Ad = [1, Ts_h, Ts_h^2/2;
-      0,    1, Ts_h;
-      0,    0, 1];
+zCL = exp(-omegaCL*Ts_h); zESO = exp(-kESO*omegaCL*Ts_h);
+K = [(1-zCL)^2/Ts_h^2, (4-(1+zCL)^2)/(2*Ts_h)];
+L = [(1-zESO^3); 3/(2*Ts_h)*(1-zESO)^2*(1+zESO); 1/Ts_h^2*(1-zESO)^3];
 
-bd = b0_h * [Ts_h^2/2; Ts_h; 0];
-C  = [1, 0, 0];
+% Compute ESO matrix/vector A and b for N = 2, cf. Table A.5.2 on page 198
+A_ESO = [1-L(1), Ts_h-L(1)*Ts_h, 1/2*Ts_h^2-1/2*L(1)*Ts_h^2; ...
+-L(2), 1-L(2)*Ts_h, Ts_h-1/2*L(2)*Ts_h^2; ...
+-L(3), -L(3)*Ts_h, 1-1/2*L(3)*Ts_h^2];
 
-% Current-observer gain with three poles at exp(-wo_h*Ts_h)
-p = exp(-wo_h * Ts_h);
-q = -expm1(-wo_h * Ts_h);      % 1 - p
-
-L_ESO = [q*(1 + p + p^2);
-         1.5*q^2*(1 + p)/Ts_h;
-         q^3/Ts_h^2];
-
-A_ESO = (eye(3) - L_ESO*C) * Ad;
-b_ESO = (eye(3) - L_ESO*C) * bd;
-
-pc = exp(-wc_h * Ts_h);
-q  = -expm1(-wc_h * Ts_h);     % 1 - pc
-
-k1_h = (q / Ts_h)^2;
-k2_h = q * (3 + pc) / (2 * Ts_h);
-
-Kfb_h = [k1_h, k2_h, 1];       % (k^T  1) in the diagram
+B_ESO = [1/2*b0_h*Ts_h^2 - 1/2*L(1)*b0_h*Ts_h^2; ...
+b0_h*Ts_h-1/2*L(2)*b0_h*Ts_h^2; ...
+-1/2*L(3)*b0_h*Ts_h^2];
