@@ -38,6 +38,7 @@ plot(thrust)
 %% Thrust data prep
 clc; clear; close all;
 %%
+
 % Configuration
 Fs = 20;                   % Resampling frequency [Hz]
 outlierWindow = 21;        % Moving median window [samples]
@@ -113,6 +114,7 @@ rc = readtable('d3/log1.csv');
 sd = readtable('d3/RL0020.csv');
 
 plot(-rc.Torque_N_m_)
+
 % figure
 % 
 % plot(sd.rl_erpm)
@@ -143,8 +145,6 @@ plot(erpm);
 % xlabel('Angular velocity (rad/s)');
 % ylabel('Thrust (kgf)');
 grid on;
-
-%
 
 % [t, idx] = sort(t);
 % 

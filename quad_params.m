@@ -5,37 +5,32 @@ clc;clear;
 Ts = 0.001;
 Ts_h = 0.05;
 
-h = 0.20;               % Hull height [m]
+h = 0.10;               % Hull height [m]
 
-L = 0.30;               % Hull length [m]
-Width = 0.12;           % Hull width [m]
-Area = 2*L*Width;       % Total hull platform area
+hullArea = readtable('hull_heave_area.csv');
 
-g = 9.81;               % Gravity 
+drag_draft_m = hullArea.draft_m;
+drag_area_m2 = hullArea.twin_hull_projected_m2;
 
 rho_air   = 1.225;      % Air density 
 rho_water = 1000;       % Water density
+Cd_water  = 1.0;     % Nominal heave drag coefficient [-]
+CdA_air   = 0.0;     % Effective passive airframe drag area [m^2]
 
-V_max = Area*h;            % Max displaced volume
-Fb_max = rho_water*g*V_max;
+g = 9.81;               % Gravity 
 
 Trot = 0.01;
 
-m_prop = 0.01;
-W = 1.34 + 4*m_prop;
-
-Fg = W*g;               % Gravity force
-
-c_float = W/(rho_water*Area);
-z_float = h/2 - c_float;
+% c_float = W/(rho_water*Area);
+% z_float = h/2 - c_float;
 
 init_h = 0.03;
 end_h = 0.03;
 
 %% UASV
 
-m_prop = 0.01;
-W = 1.34 + 4*m_prop;
+W = 1.7;
+Fg = W*g;               % Gravity force
 
 Ixx = 0.02448;
 Iyy = 0.01352;
@@ -91,12 +86,12 @@ adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
 adrc.yaw   = makeADRC(5,   8,  1/Izz);
 %% FPV
 
-m_prop = 0.01;
-W = 0.7 + 4*m_prop;
+W = 0.8;
+Fg = W*g;               % Gravity force
 
-Ixx = 0.02448;
-Iyy = 0.01352;
-Izz = 0.03479;
+Ixx = 0.0025;
+Iyy = 0.0025;
+Izz = 0.0043;
 
 inertia_mx = [Ixx; Iyy; Izz;];
 
@@ -112,14 +107,13 @@ h0 = Ts;
 h0_angle = Ts * 10;
 
 r0_h = 1;
-
 h0_h = Ts_h;
-arm_L = 0.250;
+
+arm_L = 0.226;
 
 km = 2.3077e-08;
 kf = 1.5715e-06;
 kf_dshot = 2.0447e-06;
-
 
 Alloc = [ kf,     kf,     kf,     kf;
           0,  -kf*arm_L,      0,   kf*arm_L;
@@ -129,140 +123,48 @@ Alloc = [ kf,     kf,     kf,     kf;
 K_alloc = Alloc \ diag([W, 1, 1, 1]);
 
 % Discrete-time ADRC, wc, kESO, b0
-adrcD.z     = makeADRC_D(3,  2,  1,     Ts_h);
-adrcD.x     = makeADRC_D(2,   8,  1/W,   Ts);
-adrcD.y     = makeADRC_D(2,   8,  1/W,   Ts);
-adrcD.roll  = makeADRC_D(15,  2.5,  (180/pi)*(1/Ixx), Ts);
-adrcD.pitch = makeADRC_D(15,  2.5,  (180/pi)*(1/Iyy), Ts);
-adrcD.yaw   = makeADRC_D(8,  2, (180/pi)*(1/Izz),  Ts);
+adrcD.z     =   makeADRC_D(3,  2,  1,     Ts_h);
+adrcD.roll     = makeADRC_D(15,  2.5,  (180/pi)*(1/Ixx), Ts);
+adrcD.pitch    = makeADRC_D(15,  2.5,  (180/pi)*(1/Iyy), Ts);
+
+adrcD.yaw      = makeADRC_D(8,  2,     (180/pi)*(1/Izz),  Ts);
+adrcD.yawRate  = makeADRC_D_firstOrder(5,  3, (180/pi)*(1/Izz),  Ts);
 
 % Continuous-time ADRC
 adrc.z     = makeADRC(7,   3,  1);
-adrc.x     = makeADRC(1.5, 10, 1/W);
-adrc.y     = makeADRC(1.5, 10, 1/W);
 adrc.roll  = makeADRC(15,  2.5,  1/Ixx);
 adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
 adrc.yaw   = makeADRC(5,   8,  1/Izz);
-
-
-%%
-% Trajectory parameters
-altitude = 3;       % m
-Ax = 2;             % X amplitude (m)
-Ay = 1;             % Y amplitude (m)
-
-tTakeoff = 6;       % Takeoff duration (s)
-tLoop = 20;         % Duration of one figure-eight (s)
-nLoops = 2;         % Number of figure-eights
-nPerLoop = 16;      % Segments per figure-eight
-
-% Parametric figure-eight
-theta = linspace(0, 2*pi*nLoops, ...
-                 nPerLoop*nLoops + 1);
-
-x = Ax*sin(theta);
-y = Ay*sin(2*theta);
-z = altitude*ones(size(theta));
-
-% Waypoints: 3 x N matrix
-% Rows correspond to X, Y, Z
-waypoints = [0, x;
-             0, y;
-             0, z];
-
-% TimePoints: 1 x N row vector
-timePoints = [0, tTakeoff + ...
-    (0:nPerLoop*nLoops)*(tLoop/nPerLoop)];
-
-% Boundary conditions
-velBC = nan(size(waypoints));
-accelBC = nan(size(waypoints));
-
-% Start, takeoff completion and final hover
-velBC(:,[1 2 end]) = 0;
-accelBC(:,[1 2 end]) = 0;
-
-% Keep altitude constant during figure-eights
-velBC(3,2:end) = 0;
-accelBC(3,2:end) = 0;
-
-jerkBC = nan(size(waypoints));
-
-
-
-% Include takeoff position at the origin
-markerPos = waypoints.';     % N x 3
-
-N = size(markerPos, 1);
-
-% Marker size and color
-markerSize = 0.1 * ones(N, 1);
-markerColor = repmat([0 1 0], N, 1);
-
-% N x 7 matrix
-markers = [markerPos, markerSize, markerColor];
-
-% Plot waypoints
-% figure;
-% plot3(waypoints(1,:), waypoints(2,:), ...
-%        waypoints(3,:), 'o-');
-% grid on;
-% axis equal;
-% % xlabel('X (m)');
-% % ylabel('Y (m)');
-% % zlabel('Z (m)');
-% % title('3D Figure-Eight Waypoints');
-
 %%
 
+Ts = 0.001;
+b0_h = 1;
+wc_h = 7;
+wo_h = 3 * wc_h;
 
-% Extract positions
-ref = squeeze(out.xyz_reference.Data);
-actual = squeeze(out.xyz_recorded.Data);
+% Exact ZOH model for x = [height; vertical velocity; disturbance]
+Ad = [1, Ts_h, Ts_h^2/2;
+      0,    1, Ts_h;
+      0,    0, 1];
 
-% Ensure N x 3 matrices
-if size(ref,2) ~= 3
-    ref = ref.';
-end
+bd = b0_h * [Ts_h^2/2; Ts_h; 0];
+C  = [1, 0, 0];
 
-if size(actual,2) ~= 3
-    actual = actual.';
-end
+% Current-observer gain with three poles at exp(-wo_h*Ts_h)
+p = exp(-wo_h * Ts_h);
+q = -expm1(-wo_h * Ts_h);      % 1 - p
 
-% Create figure
-figure('Color', 'w');
-hold on;
-grid on;
-box on;
+L_ESO = [q*(1 + p + p^2);
+         1.5*q^2*(1 + p)/Ts_h;
+         q^3/Ts_h^2];
 
-% Reference trajectory
-plot3(ref(:,1), ref(:,2), ref(:,3), ...
-    'b--', 'LineWidth', 2);
+A_ESO = (eye(3) - L_ESO*C) * Ad;
+b_ESO = (eye(3) - L_ESO*C) * bd;
 
-% Actual trajectory (ADRC)
-plot3(actual(:,1), actual(:,2), actual(:,3), ...
-    'r-', 'LineWidth', 1.8);
+pc = exp(-wc_h * Ts_h);
+q  = -expm1(-wc_h * Ts_h);     % 1 - pc
 
-% Start position
-plot3(actual(1,1), actual(1,2), actual(1,3), ...
-    'gs', 'MarkerSize', 8, ...
-    'MarkerFaceColor', 'g');
+k1_h = (q / Ts_h)^2;
+k2_h = q * (3 + pc) / (2 * Ts_h);
 
-% End position
-plot3(actual(end,1), actual(end,2), actual(end,3), ...
-    'r^', 'MarkerSize', 8, ...
-    'MarkerFaceColor', 'r');
-
-% Labels and title
-xlabel('x (m)');
-ylabel('y (m)');
-zlabel('z (m)');
-title('3D Trajectory: Figure-Eight with ADRC');
-
-legend('Reference', 'ADRC', 'Start', 'End', ...
-    'Location', 'best');
-
-% Appearance
-axis equal;
-view(35, 25);
-set(gca, 'FontSize', 11);
+Kfb_h = [k1_h, k2_h, 1];       % (k^T  1) in the diagram

@@ -1,15 +1,51 @@
+%%
+close all;
+clc;
+clear;
+
 discrete_u = load("discrete_u.mat").ans;
 discrete_z = load("discrete_z.mat").ans;
 
-plot(out.cont_u)
+cont_u = load("cont_u.mat").ans;
+cont_z = load("cont_z.mat").ans;
+
+trim = @(ts) getsamples(ts, find(ts.Time >= 2 & ts.Time <= 4.5));
+
+discrete_u = trim(discrete_u);
+discrete_z = trim(discrete_z);
+cont_u     = trim(cont_u);
+cont_z     = trim(cont_z);
+
+time_du = discrete_u.Time - discrete_u.Time(1);
+time_dz = discrete_z.Time - discrete_z.Time(1);
+
+time_cu = cont_u.Time - cont_u.Time(1);
+time_cz = cont_z.Time - cont_z.Time(1);
+
+stairs(time_cu, cont_u.Data)
 hold on
-stairs(discrete_u.Time, discrete_u.Data)
+stairs(time_du, discrete_u.Data)
 
 figure
-
-plot(out.cont_z)
+stairs(time_cz, cont_z.Data)
 hold on
-stairs(discrete_z.Time, discrete_z.Data)
+stairs(time_dz, discrete_z.Data)
+
+
+%%
+
+labels = ["Continuous time", "Discrete time, \omega_{CL}\cdot Ts = 0.07"];
+
+makePlot({time_cu, time_du}, ...
+         {cont_u.Data, discrete_u.Data}, ...
+         labels, "cont_vs_disc_u", ...
+         PlotTypes="stairs", YLabel="Control signal");
+
+makePlot({time_cz, time_dz}, ...
+         {cont_z.Data, discrete_z.Data}, ...
+         labels, "cont_vs_disc_z", ...
+         PlotTypes="stairs", YLabel="Height (m)");
+
 
 %%
 
