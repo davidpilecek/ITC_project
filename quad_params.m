@@ -28,6 +28,9 @@ Trot = 0.06;
 init_h = 0.03;
 end_h = 0.03;
 
+km = 2.3077e-08;
+kf = 1.5715e-06;
+
 %% UASV
 
 W = 1.7;
@@ -56,8 +59,7 @@ h0_h = Ts_h;
 arm_L = 0.350;
 % arm_L = 0.250;
 
-km = 2.3077e-08;
-kf = 1.5715e-06;
+
 kf_dshot = 2.0447e-06;
 
 max_thrust = max_rad_s_2 * kf * 4;
@@ -87,7 +89,7 @@ adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
 adrc.yaw   = makeADRC(5,   8,  1/Izz);
 %% FPV
 
-W = 0.8;
+W = 0.6;
 Fg = W*g;               % Gravity force
 
 Ixx = 0.0025;
@@ -127,10 +129,11 @@ K_alloc = Alloc \ diag([W, 1, 1, 1]);
 
 % Discrete-time ADRC, wc, kESO, b0
 adrcD.z     =   makeADRC_D(7,  2.5,  1,     Ts_h);
-adrcD.roll     = makeADRC_D(15,  2.5,  (180/pi)*(1/Ixx), Ts);
-adrcD.pitch    = makeADRC_D(15,  2.5,  (180/pi)*(1/Iyy), Ts);
+adrcD.roll     = makeADRC_D(7,  3,  (180/pi)*(1/Ixx), Ts);
+adrcD.pitch    = makeADRC_D(7,  3,  (180/pi)*(1/Iyy), Ts);
 
-adrcD.yaw      = makeADRC_D(8,  2,     (180/pi)*(1/Izz),  Ts);
+adrcD.yaw      = makeADRC_D(1,  4,     (180/pi)*(1/Izz),  Ts);
+
 adrcD.yawRate  = makeADRC_D_firstOrder(5,  3, (180/pi)*(1/Izz),  Ts);
 
 % Continuous-time ADRC

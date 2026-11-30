@@ -1,8 +1,8 @@
 
 clc;clear;close all;
 
-test1 = readtable('ATT110.csv');
-
+test1 = readtable('ATT112.csv');
+%%
 % plot(test1.roll_deg)
 % hold on
 % 
@@ -13,17 +13,65 @@ test1 = readtable('ATT110.csv');
 
 % legend("pitch req", "pitch")
 
-% figure
-% plot(test1.roll_deg)
+figure
+plot(test1.roll_deg)
 % yyaxis left
-% plot(test1.roll_alloc_Nm)
+hold on
+plot(test1.roll_target_deg)
+legend("roll", "ref")
 
 figure
-plot(test1.height_step_request_m)
+plot(test1.pitch_deg)
+% yyaxis left
 hold on
-plot(test1.height_effort_req_N/10)
+plot(test1.pitch_target_deg)
+legend("pitch", "ref")
+
+% figure
+% plot(test1.throttle_us)
+% yyaxis right
+% hold on
+figure
+plot(test1.collective_req_weight)
+
+kf = 1.5715e-06;
+
+o1 = test1.FL_erpm *2*pi /60;
+o2 = test1.FR_erpm *2*pi /60;
+o3 = test1.RL_erpm *2*pi /60;
+o4 = test1.RR_erpm *2*pi /60;
+
+coll_thrust = kf * (o1.^ 2 + o2.^ 2 + ...
+    o3.^ 2 + o4.^ 2)/9.81;
+
+
+
 hold on
-plot(test1.height_measured_m)
+plot(coll_thrust)
+%%
+
+FLIGHT_MAX_COMMAND = 2000;
+MOTOR_COUNT = 4;
+
+THRUST_N_PER_RAW_DSHOT_SQ = 2.0447e-6;
+MASS_KG = 0.7;
+WEIGHT_N = MASS_KG * 9.81;
+
+
+% maxCollectiveWeight = MOTOR_COUNT * THRUST_N_PER_RAW_DSHOT_SQ * FLIGHT_MAX_COMMAND * FLIGHT_MAX_COMMAND  / WEIGHT_N
+    
+% collectiveWeight = throttle * maxCollectiveWeight; split of 
+
+% THROTTLE_LOW_US = 1050;
+
+% throttle = clampValue(float(rc.throttleUs - cfg::THROTTLE_LOW_US) / (throttleHighUs - cfg::THROTTLE_LOW_US), 0.0f, 1.0f);
+% throttle [0 1]
+
+
+% figure
+% plot(test1.height_effort_req_N/10)
+% hold on
+% plot(test1.height_measured_m)
 
 %%
 max_RPM = 138284 / 7;
