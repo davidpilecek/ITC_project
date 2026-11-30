@@ -46,7 +46,6 @@ makePlot({time_cz, time_dz}, ...
          labels, "cont_vs_disc_z", ...
          PlotTypes="stairs", YLabel="Height (m)");
 
-
 %%
 
 close all;

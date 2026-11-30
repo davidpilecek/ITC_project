@@ -1,26 +1,29 @@
 
 clc;clear;close all;
 
-test1 = readtable('ATT026.csv');
+test1 = readtable('ATT110.csv');
 
-plot(test1.roll_deg)
-hold on
-plot(test1.pitch_deg)
-hold on
-plot(test1.yaw_deg)
-legend("roll", "pitch", "yaw")
+% plot(test1.roll_deg)
+% hold on
+% 
+% plot(test1.relative_yaw_deg)
+% 
+% hold on
+% plot(test1.pitch_deg)
+
+% legend("pitch req", "pitch")
 
 % figure
 % plot(test1.roll_deg)
 % yyaxis left
 % plot(test1.roll_alloc_Nm)
 
-% figure
-% plot(test1.yaw_deg)
-% figure
-% plot(test1.yaw_req_Nm)
-% hold on
-% plot(test1.yaw_alloc_Nm)
+figure
+plot(test1.height_step_request_m)
+hold on
+plot(test1.height_effort_req_N/10)
+hold on
+plot(test1.height_measured_m)
 
 %%
 max_RPM = 138284 / 7;
