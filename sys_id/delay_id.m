@@ -6,16 +6,26 @@ sd = readtable('d4/RL0037.CSV');
 % Fs = 200;
 Ts = 0.05;
 
-sd(1:200,:) = [];
-sd(end-500:end,:) = [];
+sd(1:100,:) = [];
+sd(end-200:end,:) = [];
 t = (sd.time_ms - sd.time_ms(1)) / 1000;
 
 command = sd.rl_dshot - sd.rl_dshot(1);
 erpm = abs(sd.rl_erpm - sd.rl_erpm(1) );
 
+plot(command)
+
+sys0 = idtf([nan],[1 nan]);
+sys0.Structure.IODelay.Value = 0.03; % initial guess
+sys0.Structure.IODelay.Maximum = 1; % maximum allowable value for delay 
+sys0.Structure.IODelay.Free = true; % treat delay as estimatable quantity
+
+
 %%
 data = iddata(erpm(:), command(:), Ts);
-sys = tfest(data, 1, 0)
+% sys = tfest(data, sys0)
+
+delayest(data)
 
 compare(data, sys);
 

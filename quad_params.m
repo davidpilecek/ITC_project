@@ -30,39 +30,36 @@ end_h = 0.03;
 
 km = 2.3077e-08;
 kf = 1.5715e-06;
-
-%% UASV
-
-W = 1.7;
-Fg = W*g;               % Gravity force
-
-Ixx = 0.02448;
-Iyy = 0.01352;
-Izz = 0.03479;
-
-inertia_mx = [Ixx; Iyy; Izz;];
+kf_dshot = 2.0447e-06;
 
 % Max RPM
 max_RPM = 138284 / 7;
 max_rad_s = max_RPM * 2 * pi / 60;
 max_rad_s_2 = max_rad_s ^ 2;
 
-% TD parameters
-r0_position = 1;
-r0_angle = 1000;
-h0 = Ts;
-h0_angle = Ts * 10;
+max_thrust = max_rad_s_2 * kf * 4;
+max_torque = max_rad_s_2 * km * 4;
 
-r0_h = 1;
+%% UASV
+
+W = 2;
+Fg = W*g;               % Gravity force
+
+Ixx = 0.0537;
+Iyy = 0.02426;
+Izz = 0.07008;
+
+inertia_mx = [Ixx; Iyy; Izz;];
+
+% TD parameters
+
+r0_angle = 10;
+h0_angle = Ts*10;
+
+r0_h = 1/4;
 
 h0_h = Ts_h;
-arm_L = 0.350;
-% arm_L = 0.250;
-
-
-kf_dshot = 2.0447e-06;
-
-max_thrust = max_rad_s_2 * kf * 4;
+arm_L = 0.340;
 
 Alloc = [ kf,     kf,     kf,     kf;
           0,  -kf*arm_L,      0,   kf*arm_L;
@@ -71,19 +68,23 @@ Alloc = [ kf,     kf,     kf,     kf;
 
 K_alloc = Alloc \ diag([W, 1, 1, 1]);
 
-
 % Discrete-time ADRC, wc, kESO, b0
-adrcD.z     = makeADRC_D(3,  2,  1,     Ts_h);
-adrcD.x     = makeADRC_D(2,   8,  1/W,   Ts);
-adrcD.y     = makeADRC_D(2,   8,  1/W,   Ts);
-adrcD.roll  = makeADRC_D(15,  2.5,  (180/pi)*(1/Ixx), Ts);
-adrcD.pitch = makeADRC_D(15,  2.5,  (180/pi)*(1/Iyy), Ts);
-adrcD.yaw   = makeADRC_D(8,  2, (180/pi)*(1/Izz),  Ts);
+adrcD.z     = makeADRC_D(3,  5,  1,     Ts_h);
+
+adrcD.roll  = makeADRC_D(2.5,  2,  (180/pi)*(1/Ixx), Ts);
+adrcD.pitch = makeADRC_D(2,  2,  (180/pi)*(1/Iyy), Ts);
+adrcD.yaw   = makeADRC_D(8,  2,  (180/pi)*(1/Izz), Ts);
+
+ss.h     = makeADRC_D_ss(3,  5,  1,     Ts_h);
+ss.roll  = makeADRC_D_ss(5,  4,  (180/pi)*(1/Ixx), Ts);
+ss.pitch = makeADRC_D_ss(4,  4,  (180/pi)*(1/Iyy), Ts);
+ss.yaw   = makeADRC_D_ss(8,  2,  (180/pi)*(1/Izz), Ts);
+
+% adrcD.roll = makeADRC_D_halfGains(5,  2,  (180/pi)*(1/Ixx), Ts);
+% adrcD.pitch = makeADRC_D_halfGains(5,  2,  (180/pi)*(1/Ixx), Ts);
 
 % Continuous-time ADRC
 adrc.z     = makeADRC(7,   3,  1);
-adrc.x     = makeADRC(1.5, 10, 1/W);
-adrc.y     = makeADRC(1.5, 10, 1/W);
 adrc.roll  = makeADRC(15,  2.5,  1/Ixx);
 adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
 adrc.yaw   = makeADRC(5,   8,  1/Izz);
@@ -114,12 +115,6 @@ h0_h = Ts_h;
 
 arm_L = 0.226;
 
-km = 2.3077e-08;
-kf = 1.5715e-06;
-kf_dshot = 2.0447e-06;
-
-max_thrust = max_rad_s_2 * kf * W; % 
-
 Alloc = [ kf,     kf,     kf,     kf;
           0,  -kf*arm_L,      0,   kf*arm_L;
         -kf*arm_L,      0,   kf*arm_L,      0;
@@ -142,20 +137,23 @@ adrc.roll  = makeADRC(15,  2.5,  1/Ixx);
 adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
 adrc.yaw   = makeADRC(5,   8,  1/Izz);
 %%
-Ts_h = 0.05;
-b0_h = 1;
-omegaCL = 5;
-kESO = 3;
 
-zCL = exp(-omegaCL*Ts_h); zESO = exp(-kESO*omegaCL*Ts_h);
-K = [(1-zCL)^2/Ts_h^2, (4-(1+zCL)^2)/(2*Ts_h)];
-L = [(1-zESO^3); 3/(2*Ts_h)*(1-zESO)^2*(1+zESO); 1/Ts_h^2*(1-zESO)^3];
 
-% Compute ESO matrix/vector A and b for N = 2, cf. Table A.5.2 on page 198
-A_ESO = [1-L(1), Ts_h-L(1)*Ts_h, 1/2*Ts_h^2-1/2*L(1)*Ts_h^2; ...
--L(2), 1-L(2)*Ts_h, Ts_h-1/2*L(2)*Ts_h^2; ...
--L(3), -L(3)*Ts_h, 1-1/2*L(3)*Ts_h^2];
 
-B_ESO = [1/2*b0_h*Ts_h^2 - 1/2*L(1)*b0_h*Ts_h^2; ...
-b0_h*Ts_h-1/2*L(2)*b0_h*Ts_h^2; ...
--1/2*L(3)*b0_h*Ts_h^2];
+
+% zCL_h = exp(-omegaCL_h*Ts_h); zESO = exp(-kESO_h*omegaCL_h*Ts_h);
+% K_h = [(1-zCL_h)^2/Ts_h^2, (4-(1+zCL_h)^2)/(2*Ts_h)];
+% L_h = [(1-zESO^3); 3/(2*Ts_h)*(1-zESO)^2*(1+zESO); 1/Ts_h^2*(1-zESO)^3];
+% 
+% % Compute ESO matrix/vector A and b for N = 2, cf. Table A.5.2 on page 198
+% A_ESO_h = [1-L_h(1), Ts_h-L_h(1)*Ts_h, 1/2*Ts_h^2-1/2*L_h(1)*Ts_h^2; ...
+% -L_h(2), 1-L_h(2)*Ts_h, Ts_h-1/2*L_h(2)*Ts_h^2; ...
+% -L_h(3), -L_h(3)*Ts_h, 1-1/2*L_h(3)*Ts_h^2];
+% 
+% B_ESO_h = [1/2*b0_h*Ts_h^2 - 1/2*L_h(1)*b0_h*Ts_h^2; ...
+% b0_h*Ts_h-1/2*L_h(2)*b0_h*Ts_h^2; ...
+% -1/2*L_h(3)*b0_h*Ts_h^2];
+
+%%
+
+
