@@ -1,7 +1,14 @@
+%%
 
+
+
+
+
+%%
 clc;clear;close all;
 
 test1 = readtable('ATT112.csv');
+
 %%
 % plot(test1.roll_deg)
 % hold on

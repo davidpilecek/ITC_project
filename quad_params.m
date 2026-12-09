@@ -3,6 +3,7 @@ clc;clear;
 
 %
 Ts = 0.001;
+% Ts_h = 0.01;
 Ts_h = 0.05;
 
 h = 0.10;               % Hull height [m]
@@ -33,109 +34,75 @@ kf = 1.5715e-06;
 kf_dshot = 2.0447e-06;
 
 % Max RPM
-max_RPM = 138284 / 7;
+max_RPM = 210000 / 7;
 max_rad_s = max_RPM * 2 * pi / 60;
 max_rad_s_2 = max_rad_s ^ 2;
 
 max_thrust = max_rad_s_2 * kf * 4;
 max_torque = max_rad_s_2 * km * 4;
 
-%% UASV
+% UASV
 
 W = 2;
-Fg = W*g;               % Gravity force
 
 Ixx = 0.0537;
-Iyy = 0.02426;
-Izz = 0.07008;
+Iyy = 0.0243;
+Izz = 0.0701;
 
 inertia_mx = [Ixx; Iyy; Izz;];
 
 % TD parameters
 
 r0_angle = 10;
-h0_angle = Ts*10;
+h0_angle = Ts*2;
 
-r0_h = 1/4;
-
+r0_h = 10;
 h0_h = Ts_h;
-arm_L = 0.340;
+
+arm_L = 0.17/sqrt(2);
 
 Alloc = [ kf,     kf,     kf,     kf;
-          0,  -kf*arm_L,      0,   kf*arm_L;
-        -kf*arm_L,      0,   kf*arm_L,      0;
-          km,    -km,     km,    -km ];
+          kf*arm_L,  -kf*arm_L,      -kf*arm_L,   kf*arm_L;
+        -kf*arm_L,  -kf*arm_L,      kf*arm_L,   kf*arm_L;
+          -km,    km,     -km,          km ];
 
 K_alloc = Alloc \ diag([W, 1, 1, 1]);
 
 % Discrete-time ADRC, wc, kESO, b0
-adrcD.z     = makeADRC_D(3,  5,  1,     Ts_h);
+adrcD.z     = makeADRC_D(3.5, 3, 1/W, Ts_h);  % Applied thrust feedback in N
 
-adrcD.roll  = makeADRC_D(2.5,  2,  (180/pi)*(1/Ixx), Ts);
-adrcD.pitch = makeADRC_D(2,  2,  (180/pi)*(1/Iyy), Ts);
-adrcD.yaw   = makeADRC_D(8,  2,  (180/pi)*(1/Izz), Ts);
+% Height PID, parallel form with filtered derivative
+pid_h.Kp = 30;
+pid_h.Ki = 25;
+pid_h.Kd = 12;
 
-ss.h     = makeADRC_D_ss(3,  5,  1,     Ts_h);
-ss.roll  = makeADRC_D_ss(5,  4,  (180/pi)*(1/Ixx), Ts);
-ss.pitch = makeADRC_D_ss(4,  4,  (180/pi)*(1/Iyy), Ts);
-ss.yaw   = makeADRC_D_ss(8,  2,  (180/pi)*(1/Izz), Ts);
+pid_h.Tf = 0.04;
+
+adrcD.roll  = makeADRC_D(3,  4,  (180/pi)*(1/Ixx), Ts);
+adrcD.pitch = makeADRC_D(3,  4,  (180/pi)*(1/Iyy), Ts);
+adrcD.yaw   = makeADRC_D(4,  3,  (180/pi)*(1/Izz), Ts);
+m_add_c = 0;
 
 % adrcD.roll = makeADRC_D_halfGains(5,  2,  (180/pi)*(1/Ixx), Ts);
 % adrcD.pitch = makeADRC_D_halfGains(5,  2,  (180/pi)*(1/Ixx), Ts);
 
-% Continuous-time ADRC
-adrc.z     = makeADRC(7,   3,  1);
-adrc.roll  = makeADRC(15,  2.5,  1/Ixx);
-adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
-adrc.yaw   = makeADRC(5,   8,  1/Izz);
-%% FPV
+% ss.h     = makeADRC_D_ss(3,  5,  1,     Ts_h);
+% ss.roll  = makeADRC_D_ss(5,  4,  (180/pi)*(1/Ixx), Ts);
+% ss.pitch = makeADRC_D_ss(4,  4,  (180/pi)*(1/Iyy), Ts);
+% ss.yaw   = makeADRC_D_ss(8,  2,  (180/pi)*(1/Izz), Ts);
+% 
+% % Continuous-time ADRC
+% adrc.z     = makeADRC(7,   3,  1);
+% adrc.roll  = makeADRC(15,  2.5,  1/Ixx);
+% adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
+% adrc.yaw   = makeADRC(5,   8,  1/Izz);
 
-W = 0.6;
-Fg = W*g;               % Gravity force
-
-Ixx = 0.0025;
-Iyy = 0.0025;
-Izz = 0.0043;
-
-inertia_mx = [Ixx; Iyy; Izz;];
-
-% Max RPM
-max_RPM = 138284 / 7;
-max_rad_s = max_RPM * 2 * pi / 60;
+%%
+max_rad_s = 10000 * 2 * pi / 60;
 max_rad_s_2 = max_rad_s ^ 2;
 
-% TD parameters
-r0_position = 1;
-r0_angle = 1000;
-h0 = Ts;
-h0_angle = Ts * 10;
+max_thrust = max_rad_s_2 * kf * 4
 
-r0_h = 1/2;
-h0_h = Ts_h;
-
-arm_L = 0.226;
-
-Alloc = [ kf,     kf,     kf,     kf;
-          0,  -kf*arm_L,      0,   kf*arm_L;
-        -kf*arm_L,      0,   kf*arm_L,      0;
-          km,    -km,     km,    -km ];
-
-K_alloc = Alloc \ diag([W, 1, 1, 1]);
-
-% Discrete-time ADRC, wc, kESO, b0
-adrcD.z     =   makeADRC_D(7,  2.5,  1,     Ts_h);
-adrcD.roll     = makeADRC_D(7,  3,  (180/pi)*(1/Ixx), Ts);
-adrcD.pitch    = makeADRC_D(7,  3,  (180/pi)*(1/Iyy), Ts);
-
-adrcD.yaw      = makeADRC_D(1,  4,     (180/pi)*(1/Izz),  Ts);
-
-adrcD.yawRate  = makeADRC_D_firstOrder(5,  3, (180/pi)*(1/Izz),  Ts);
-
-% Continuous-time ADRC
-adrc.z     = makeADRC(7,   3,  1);
-adrc.roll  = makeADRC(15,  2.5,  1/Ixx);
-adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
-adrc.yaw   = makeADRC(5,   8,  1/Izz);
 %%
 
 

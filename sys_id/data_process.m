@@ -25,6 +25,9 @@ plot(rc.LeftLoadCell_mV_)
 figure
 rpm = sd.rl_erpm/7;
 
+figure
+plot(rpm)
+%%
 omega = rpm *2*pi /60;
 omega_2 = omega .^2;
 
@@ -66,6 +69,7 @@ figure
 plot(time_sd, dshot)
 hold on
 
+figure
 plot(t, thrust)
 
 % figure;

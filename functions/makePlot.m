@@ -36,6 +36,13 @@ arguments
     opts.YAxis (1,:) string = "left"
     opts.YLabelRight (1,1) string = ""
     opts.YLimRight (1,2) double = [-inf inf]
+    % Parameter sweep styling
+    opts.SweepMode (1,1) logical = false
+    opts.SweepValues (1,:) double = []
+    opts.SweepLabel (1,1) string = ""
+    opts.SweepColor (1,3) double = [0 0.447 0.741]
+    opts.SweepReferenceIndex (1,1) double = 0
+    opts.SweepArrow (1,1) logical = true
 end
 
 %% Normalize input data
@@ -94,15 +101,16 @@ end
 
 %% Project color palette
 colors = [
+     0.350 0.350 0.350;  % Gray
     0.000 0.447 0.698;  % Blue
-    0.9 0.1 0.000;  % Orange
-    0.000 0.620 0.451;  % Green
+    0.000 0.620 0.451;  % Gree
+        0.9 0.1 0.000;      % red
     0.494 0.314 0.627;  % Purple
     0.350 0.350 0.350;  % Gray
     0.800 0.475 0.655;  % Pink
 ];
 
-styles = {'-', '-', '-.', ':'};
+styles = {'--', '-', '-', '-', '-', '-', '-'};
 
 %% Create figure
 fig = figure( ...
@@ -119,78 +127,138 @@ hold(ax, 'on');
 %% Plot signals
 
 % Expand a single plot type to all datasets
-plotTypes = opts.PlotTypes;
 
+%% Plot signals
+
+plotTypes = opts.PlotTypes;
 if isscalar(plotTypes)
     plotTypes = repmat(plotTypes, 1, n);
-elseif numel(plotTypes) ~= n
-    error("PlotTypes must have one entry per dataset.");
 end
 
-    % if plotTypes(1) == "scatter"
-    %     lineStyle = "-";
-    % else
-    %     lineStyle = styles{styleIndex};
-    % end
-
-% Expand axis assignment to all datasets
 yAxes = opts.YAxis;
 if isscalar(yAxes)
     yAxes = repmat(yAxes, 1, n);
 end
 
-% Validate options
 if numel(plotTypes) ~= n || numel(yAxes) ~= n
-    error("PlotTypes and YAxis must have one entry per dataset.");
-end
-
-if ~all(ismember(yAxes, ["left", "right"]))
-    error('YAxis entries must be "left" or "right".');
+    error("PlotTypes and YAxis must match the number of datasets.");
 end
 
 useRightAxis = any(yAxes == "right");
 
-% Plot each signal on its assigned axis
+%% Prepare sweep colors
+
+sweepColors = zeros(n, 3);
+
+if opts.SweepMode
+
+    refIdx = opts.SweepReferenceIndex;
+
+    if refIdx ~= 0 && ...
+            (refIdx < 1 || refIdx > n || refIdx ~= floor(refIdx))
+        error("Invalid SweepReferenceIndex.");
+    end
+
+    % All datasets except the reference
+    sweepIdx = setdiff(1:n, refIdx, 'stable');
+    nSweep = numel(sweepIdx);
+
+    if numel(opts.SweepValues) ~= nSweep
+        error("SweepValues must have one value per sweep curve.");
+    end
+
+    if any(~isfinite(opts.SweepValues))
+        error("SweepValues must be finite.");
+    end
+
+    % Rank curves by increasing parameter value
+    [~, order] = sort(opts.SweepValues);
+
+    % Evenly spaced shades, light -> dark
+    if nSweep == 1
+        darkness = 1;
+    else
+        darkness = linspace(0.30, 1, nSweep);
+    end
+
+    baseColor = opts.SweepColor;
+
+    if any(baseColor < 0 | baseColor > 1)
+        error("SweepColor components must be in [0,1].");
+    end
+
+    for j = 1:nSweep
+        idx = sweepIdx(order(j));
+        alpha = darkness(j);
+
+        % Blend base color with white
+        sweepColors(idx,:) = ...
+            (1-alpha)*[1 1 1] + alpha*baseColor;
+    end
+end
+
+%% Draw datasets
+
 for k = 1:n
+
     if useRightAxis
         yyaxis(ax, char(yAxes(k)));
     end
 
-    colorIndex = mod(k-1, size(colors,1)) + 1;
-    styleIndex = mod(k-1, numel(styles)) + 1;
+    if opts.SweepMode
 
-    color = colors(colorIndex,:);
+        if k == opts.SweepReferenceIndex
+            % Reference: black dashed line
+            color = [0.15 0.15 0.15];
+            lineStyle = '--';
+            lineWidth = 1.3;
+        else
+            % Parameter sweep: progressively darker curves
+            color = sweepColors(k,:);
+            lineStyle = '-';
+            lineWidth = 1.5;
+        end
+
+    else
+        % Original makePlot styling
+        colorIndex = mod(k-1, size(colors,1)) + 1;
+        styleIndex = mod(k-1, numel(styles)) + 1;
+
+        color = colors(colorIndex,:);
+        lineStyle = styles{styleIndex};
+        lineWidth = 1.4;
+    end
 
     switch plotTypes(k)
+
         case "scatter"
             scatter(ax, X{k}, Y{k}, ...
-                opts.MarkerSize, color, ...
-                'filled');
+                opts.MarkerSize, color, 'filled');
 
         case "line"
             plot(ax, X{k}, Y{k}, ...
                 'Color', color, ...
-                'LineStyle', styles{styleIndex}, ...
-                'LineWidth', 1.4);
-
-        case "stairs"
-            stairs(ax, X{k}, Y{k}, ...
-                'Color', color, ...
-                'LineStyle', styles{styleIndex}, ...
-                'LineWidth', 1);
+                'LineStyle', lineStyle, ...
+                'LineWidth', lineWidth);
 
         case "line+markers"
             plot(ax, X{k}, Y{k}, ...
                 'Color', color, ...
-                'LineStyle', styles{styleIndex}, ...
-                'LineWidth', 1.2, ...
+                'LineStyle', lineStyle, ...
+                'LineWidth', lineWidth, ...
                 'Marker', '.', ...
                 'MarkerSize', 8);
+        case "stairs"
+        stairs(ax, X{k}, Y{k}, ...
+            'Color', color, ...
+            'LineStyle', lineStyle, ...
+            'LineWidth', lineWidth);
 
         otherwise
             error("Unknown plot type: %s", plotTypes(k));
     end
 end
+
 
 
 %% Axes formatting
@@ -257,14 +325,33 @@ end
 
 
 %% Legend
-if ~isempty(labels)
+
+if ~opts.SweepMode && ~isempty(labels)
     lgd = legend(ax, cellstr(labels), ...
         'Location', char(opts.LegendLocation), ...
         'Box', 'off', ...
         'FontName', 'Times New Roman', ...
         'FontSize', 9, ...
         'Interpreter', 'tex');
+
     lgd.AutoUpdate = 'off';
+end
+
+%% Parameter sweep annotation
+
+if opts.SweepMode && opts.SweepArrow && ...
+        strlength(opts.SweepLabel) > 0
+
+    % Place inside the plotting area
+    text(ax, 0.45, 0.55, ...
+        opts.SweepLabel + " \uparrow", ...
+        'Units', 'normalized', ...
+        'HorizontalAlignment', 'right', ...
+        'VerticalAlignment', 'middle', ...
+        'FontName', 'Times New Roman', ...
+        'FontSize', 12, ...
+        'Color', [0.2 0.2 0.2], ...
+        'Interpreter', 'tex');
 end
 
 %% Export
