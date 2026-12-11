@@ -21,7 +21,7 @@ CdA_air   = 0.0;        % Effective passive airframe drag area [m^2]
 
 g = 9.81;               % Gravity 
 
-Trot = 0.06;
+Trot = 0.03;
 
 % c_float = W/(rho_water*Area);
 % z_float = h/2 - c_float;
@@ -34,7 +34,7 @@ kf = 1.5715e-06;
 kf_dshot = 2.0447e-06;
 
 % Max RPM
-max_RPM = 210000 / 7;
+max_RPM = 25000;
 max_rad_s = max_RPM * 2 * pi / 60;
 max_rad_s_2 = max_rad_s ^ 2;
 
@@ -43,7 +43,7 @@ max_torque = max_rad_s_2 * km * 4;
 
 % UASV
 
-W = 2;
+W = 2.2;
 
 Ixx = 0.0537;
 Iyy = 0.0243;
@@ -53,13 +53,13 @@ inertia_mx = [Ixx; Iyy; Izz;];
 
 % TD parameters
 
-r0_angle = 10;
-h0_angle = Ts*2;
+r0_angle = 1000;
+h0_angle = Ts*10;
 
 r0_h = 10;
 h0_h = Ts_h;
 
-arm_L = 0.17/sqrt(2);
+arm_L = 0.1175;
 
 Alloc = [ kf,     kf,     kf,     kf;
           kf*arm_L,  -kf*arm_L,      -kf*arm_L,   kf*arm_L;
@@ -78,9 +78,10 @@ pid_h.Kd = 12;
 
 pid_h.Tf = 0.04;
 
-adrcD.roll  = makeADRC_D(3,  4,  (180/pi)*(1/Ixx), Ts);
-adrcD.pitch = makeADRC_D(3,  4,  (180/pi)*(1/Iyy), Ts);
+adrcD.roll  = makeADRC_D(10,  3,  (180/pi)*(1/Ixx), Ts);
+adrcD.pitch = makeADRC_D(10,  3,  (180/pi)*(1/Iyy), Ts);
 adrcD.yaw   = makeADRC_D(4,  3,  (180/pi)*(1/Izz), Ts);
+adrcD.yawRate   = makeADRC_D_firstOrder(5,  2.5,  (180/pi)*(1/Izz), Ts);
 m_add_c = 0;
 
 % adrcD.roll = makeADRC_D_halfGains(5,  2,  (180/pi)*(1/Ixx), Ts);
@@ -98,10 +99,47 @@ m_add_c = 0;
 % adrc.yaw   = makeADRC(5,   8,  1/Izz);
 
 %%
-max_rad_s = 10000 * 2 * pi / 60;
+data = readtable('NEW006.csv');
+time = (data.us - data.us(1)) / 1e6;
+
+pitch = data.pitch_deg;
+% curr = data.esc_current_A;
+pitch_req = data.pitch_req_Nm;
+pitch_alloc = data.pitch_alloc_Nm;
+pitch_target = data.pitch_target_deg;
+
+simin_pitch = timeseries(pitch_target, time);
+
+roll = data.roll_deg;
+curr = data.esc_current_A;
+roll_req = data.roll_req_Nm;
+roll_alloc = data.roll_alloc_Nm;
+roll_target = data.roll_target_deg;
+
+simin = timeseries(roll_target, time);
+
+%%
+% figure
+% plot(time, roll)
+% yyaxis left
+% hold on
+% plot(time, roll_target)
+% hold on
+% plot(out.roll_sim)
+
+figure
+plot(time, pitch)
+yyaxis left
+hold on
+plot(time, pitch_target)
+hold on
+plot(out.pitch_sim)
+
+%%
+max_rad_s = 25000 * 2 * pi / 60;
 max_rad_s_2 = max_rad_s ^ 2;
 
-max_thrust = max_rad_s_2 * kf * 4
+max_thrust = max_rad_s_2 * kf / 9.81
 
 %%
 

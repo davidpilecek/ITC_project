@@ -1,7 +1,22 @@
-%%
+%% 10/12 flight
 
+clc;clear;close all;
 
+data = readtable('NEW006.csv');
 
+roll = data.roll_deg;
+curr = data.esc_current_A;
+roll_req = data.roll_req_Nm;
+roll_alloc = data.roll_alloc_Nm;
+roll_target = data.roll_target_deg;
+time = (data.us - data.us(1)) / 1e6;
+
+plot(time, curr)
+figure
+plot(time, roll)
+yyaxis left
+hold on
+plot(time, roll_target)
 
 
 %%

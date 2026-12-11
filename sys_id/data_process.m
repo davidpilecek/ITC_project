@@ -1,4 +1,65 @@
 %%
+clc;clear; close all;
+% Configuration
+Fs = 20;                   % Resampling frequency [Hz]
+outlierWindow = 21;        % Moving median window [samples]
+
+% Load data
+rc = readtable('log10_12_2.csv');
+sd = readtable('SWP0005.csv');
+
+rc_current = rc.Current_A_;
+thrust = (rc.LeftLoadCell_mV_ -  rc.LeftLoadCell_mV_(1)) * -1;
+
+sd_current = sd.esc_current_A;
+dshot = sd.requested_dshot;
+erpm = sd.RL_shaft_rpm;
+
+voltage = rc.Voltage_V_;
+figure
+plot(voltage)
+
+%%
+figure
+plot(erpm)
+figure
+plot(dshot)
+
+figure
+plot(thrust)
+figure
+
+plot(rc_current)
+
+hold on
+plot(sd_current)
+
+% Trim measurements
+% rc = rc(751:end-301, :);
+% sd = sd(1:end-5, :);
+
+% thrust = rc.Lef
+
+%%
+t = rc.Time_s_ - rc.Time_s_(1);
+thrust = -rc.Thrust_kgf_;
+thrust = thrust - thrust(1);
+rpmOptical = rc.MotorOpticalSpeed_RPM_;
+
+time_sd = sd.time_ms - sd.time_ms(1);
+time_sd = time_sd / 1000;
+dshot = sd.rl_dshot;
+% dshot = sd.rl_dshot / 3200;
+
+figure
+plot(time_sd, dshot)
+hold on
+
+figure
+plot(t, thrust)
+
+
+%%
 clc;clear;close all;
 
 V0 = 0.304;
