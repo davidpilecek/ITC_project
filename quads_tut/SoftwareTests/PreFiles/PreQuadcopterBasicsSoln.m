@@ -1,5 +1,0 @@
-%  Pre-run script for QuadcopterBasicsSoln.mlx
-% ---- Known Issues     -----
-KnownIssuesID = "";
-% ---- Pre-run commands -----
- 
