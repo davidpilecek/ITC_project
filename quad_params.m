@@ -56,8 +56,12 @@ inertia_mx = [Ixx; Iyy; Izz;];
 r0_angle = 1000;
 h0_angle = Ts*10;
 
-r0_h = 10;
+r0_h = 5;
 h0_h = Ts_h;
+
+% r0_h = 10;
+% h0_h = Ts_h;
+
 
 arm_L = 0.1175;
 
@@ -69,7 +73,7 @@ Alloc = [ kf,     kf,     kf,     kf;
 K_alloc = Alloc \ diag([W, 1, 1, 1]);
 
 % Discrete-time ADRC, wc, kESO, b0
-adrcD.z     = makeADRC_D(3.5, 3, 1/W, Ts_h);  % Applied thrust feedback in N
+adrcD.z     = makeADRC_D(4.5, 3, 1/W, Ts_h);  % Applied thrust feedback in N
 
 % Height PID, parallel form with filtered derivative
 pid_h.Kp = 30;
@@ -98,8 +102,19 @@ m_add_c = 0;
 % adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
 % adrc.yaw   = makeADRC(5,   8,  1/Izz);
 
+
 %%
-data = readtable('NEW006.csv');
+data = readtable("NEW091.csv");
+time = (data.us - data.us(1)) / 1e6;
+
+h_req = data.height_request_m;
+h_td = data.height_target_m;
+
+simin_ref = timeseries(h_req, time);
+simin_td = timeseries(h_td, time);
+
+%%
+data = readtable('NEW020.csv');
 time = (data.us - data.us(1)) / 1e6;
 
 pitch = data.pitch_deg;
@@ -129,7 +144,6 @@ simin = timeseries(roll_target, time);
 
 figure
 plot(time, pitch)
-yyaxis left
 hold on
 plot(time, pitch_target)
 hold on
