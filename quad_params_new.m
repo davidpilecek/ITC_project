@@ -3,6 +3,7 @@ clc;clear;
 
 %
 Ts = 0.001;
+% Ts_h = 0.01;
 Ts_h = 0.05;
 
 h = 0.10;               % Hull height [m]
@@ -67,7 +68,8 @@ Alloc = [ kf,     kf,     kf,     kf;
 
 K_alloc = Alloc \ diag([W, 1, 1, 1]);
 
-
+% Discrete-time ADRC, wc, kESO, b0
+adrcD.z     = makeADRC_D(3.5, 3, 1/W, Ts_h);  % Applied thrust feedback in N
 
 % Height PID, parallel form with filtered derivative
 pid_h.Kp = 30;
@@ -76,36 +78,11 @@ pid_h.Kd = 12;
 
 pid_h.Tf = 0.04;
 
-% Discrete attitude PID, parallel form, Ts = 1 ms. Outputs in N*m.
-% Roll and pitch errors in degrees. N = 1/Tf in the PID blocks.
-pid_roll.Kp = 50 * Ixx * pi/180;
-pid_roll.Ki = 6 * Ixx * pi/180;
-pid_roll.Kd = 15 * Ixx * pi/180;
-pid_roll.Tf = 0.012;
-
-pid_pitch.Kp = 50 * Iyy * pi/180;
-pid_pitch.Ki = 6 * Iyy * pi/180;
-pid_pitch.Kd = 15 * Iyy * pi/180;
-pid_pitch.Tf = 0.012;
-
-% Yaw-rate error in deg/s. PI to avoid differentiating rate noise.
-pid_yawRate.Kp = 8 * Izz * pi/180;
-pid_yawRate.Ki = 3 * Izz * pi/180;
-pid_yawRate.Kd = 0;
-pid_yawRate.Tf = 0.02;
-
-% Anti-windup tracking gains [1/s] for the clipped motor allocation.
-pid_roll.Kt = 0.3;
-pid_pitch.Kt = 0.1;
-pid_yawRate.Kt = 2;
-
-% Discrete-time ADRC, wc, kESO, b0
-adrcD.z     = makeADRC_D(4.5, 3, 1/W, Ts_h);  % Applied thrust feedback in N
-adrcD.roll      = makeADRC_D(7,  3,  (180/pi)*(1/Ixx), Ts);
-adrcD.pitch     = makeADRC_D(7,  3,  (180/pi)*(1/Iyy), Ts);
-adrcD.yaw       = makeADRC_D(3,  3,  (180/pi)*(1/Izz), Ts);
-adrcD.yawRate   = makeADRC_D_firstOrder(5, 2.5,  (180/pi)*(1/Izz), Ts);
-m_add_c = 2;
+adrcD.roll  = makeADRC_D(5.5,  3,  (180/pi)*(1/Ixx), Ts);
+adrcD.pitch = makeADRC_D(5.5,  3,  (180/pi)*(1/Iyy), Ts);
+adrcD.yaw   = makeADRC_D(4,  3,  (180/pi)*(1/Izz), Ts);
+adrcD.yawRate   = makeADRC_D_firstOrder(5,  2.5,  (180/pi)*(1/Izz), Ts);
+m_add_c = 0;
 
 % adrcD.roll = makeADRC_D_halfGains(5,  2,  (180/pi)*(1/Ixx), Ts);
 % adrcD.pitch = makeADRC_D_halfGains(5,  2,  (180/pi)*(1/Ixx), Ts);
@@ -162,7 +139,7 @@ plot(out.pitch_sim)
 max_rad_s = 25000 * 2 * pi / 60;
 max_rad_s_2 = max_rad_s ^ 2;
 
-% max_thrust = max_rad_s_2 * kf / 9.81
+max_thrust = max_rad_s_2 * kf / 9.81
 
 %%
 
