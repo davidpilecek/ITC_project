@@ -1,4 +1,38 @@
+clc;clear;close all
 
+T = readtable('NEW014.csv');
+
+% T = T(1:end-90, :);
+
+time = (T.us - T.us(1)) / 1e6;
+
+
+plot(time, T.roll_deg)
+hold on
+plot(time, T.roll_ref_deg)
+legend("roll", "ref")
+
+figure
+plot(time, T.pitch_deg)
+hold on
+plot(time, T.pitch_ref_deg)
+legend("pitch", "ref")
+
+figure
+plot(T.esc_current_A)
+
+figure
+plot(T.collective_alloc_weight)
+hold on
+plot(T.collective_req_weight)
+
+% 
+% figure
+% plot(time, T.yaw_rate_target_dps)
+% hold on
+% plot(time, T.yaw_rate_dps)
+% hold on
+% plot(time, T.relative_yaw_deg)
 
 
 %%
