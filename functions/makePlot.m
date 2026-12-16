@@ -23,8 +23,8 @@ arguments
     opts.XLabel (1,1) string = "Time (s)"
     opts.YLabel (1,1) string = ""
     opts.Title (1,1) string = ""
-    opts.WidthCm (1,1) double {mustBePositive} = 12.5
-    opts.HeightCm (1,1) double {mustBePositive} = 7.5
+    opts.WidthCm (1,1) double {mustBePositive} = 16
+    opts.HeightCm (1,1) double {mustBePositive} = 5
     opts.XLim (1,2) double = [-inf inf]
     opts.YLim (1,2) double = [-inf inf]
     opts.Grid (1,1) logical = true
@@ -32,7 +32,7 @@ arguments
     opts.OutputDir (1,1) string = "figures"
     opts.SaveFig (1,1) logical = true
     opts.PlotTypes (1,:) string = "line"
-    opts.MarkerSize (1,1) double {mustBePositive} = 12
+    opts.MarkerSize (1,1) double {mustBePositive} = 8
     opts.YAxis (1,:) string = "left"
     opts.YLabelRight (1,1) string = ""
     opts.YLimRight (1,2) double = [-inf inf]
@@ -101,10 +101,10 @@ end
 
 %% Project color palette
 colors = [
-     0.350 0.350 0.350;  % Gray
+    0.350 0.350 0.350;  % Gray
+    0.8 0.3 0.000;      % orange
     0.000 0.447 0.698;  % Blue
-    0.000 0.620 0.451;  % Gree
-        0.9 0.1 0.000;      % red
+    0.000 0.620 0.451;  % Green
     0.494 0.314 0.627;  % Purple
     0.350 0.350 0.350;  % Gray
     0.800 0.475 0.655;  % Pink

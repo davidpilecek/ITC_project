@@ -42,13 +42,11 @@ time = IMU5.elapsed_s;
 % figure
 % plot(time, IMU5.gz_dps)
 
-
 roll_deg = IMU5.roll_deg - mean(IMU5.roll_deg);
 
 pitch_deg = IMU5.pitch_deg - mean(IMU5.pitch_deg);
 
 yaw_rate = IMU5.gz_dps - mean(IMU5.gz_dps);
-
 
 figure
 plot(time,roll_deg)

@@ -1,5 +1,20 @@
 %%
+clc;clear;close all;
 
+
+% ref_r = 
+% adrc_r
+% pid_r
+
+
+
+labels = ["Input", "Reference from TD "];
+makePlot({td_in.Time, td_r.Time}, ...
+         {td_in.Data, td_r.Data}, ...
+         labels, "td_ref", ...
+         PlotTypes="stairs", YLabel="", YLim=[0 1]);
+
+%%
 close all;
 
 td_r = load("TD_r.mat").ans;
