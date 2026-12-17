@@ -1,26 +1,29 @@
 clc;clear;close all
 t = readtable("YRT031.csv");
 
-figure
-plot(t.pitch_deg)
-hold on
-plot(t.pitch_target_deg)
-hold on
-plot(t.pitch_ref_deg)
-legend("deg", "target", "ref")
-%%
-clc;clear;close all
-t = readtable("NEW125.csv");
 time = (t.us - t.us(1)) / 1e6;
 
-mode = t.vehicle_mode;
-%%
-
-plot(time, t.yaw_rate_dps)
+plot(t.pitch_target_deg)
 hold on
-plot(time, t.yaw_rate_target_dps)
+plot(t.pitch_deg)
 
 %%
+labels = ["Reference", "Pitch"];
+makePlot({time, time}, ...
+         {t.pitch_target_deg, t.pitch_deg}, ...
+         labels, "pitch_oscill_test", ...
+         HeightCm=6,WidthCm =16,...
+         YLabel="Pitch (deg)");
+
+%%
+clc;clear;close all
+t = readtable("NEW108.csv");
+time = (t.us - t.us(1)) / 1e6;
+
+% mode = t.vehicle_mode;
+
+
+%
 close all
 
 plot(time, t.pitch_deg)
@@ -28,12 +31,17 @@ hold on
 plot(time, t.pitch_target_deg)
 
 figure
-plot(time, t.height_request_m)
+stairs(time, t.height_request_m)
 hold on
-plot(time, t.height_target_m)
+stairs(time, t.height_target_m)
 hold on
-plot(time, t.height_measured_m)
+stairs(time, t.height_measured_m)
 legend("req", "target", "height")
+
+figure
+plot(t.yaw_rate_target_dps)
+hold on
+plot(t.yaw_rate_dps)
 
 %%
 

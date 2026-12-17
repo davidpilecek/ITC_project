@@ -1,12 +1,11 @@
 %% Vehicle parameters
 clc;clear;
 
-%
 Ts = 0.001;
 % Ts_h = 0.01;
 Ts_h = 0.05;
 
-h = 0.10;               % Hull height [m]
+h = 0.18;               % Hull height [m]
 
 hullArea = readtable('hull_heave_area.csv');
 
@@ -26,7 +25,7 @@ Trot = 0.03;
 % c_float = W/(rho_water*Area);
 % z_float = h/2 - c_float;
 
-init_h = 0.03;
+init_h = 0.18;
 end_h = 0.03;
 
 km = 2.3077e-08;
@@ -62,7 +61,6 @@ h0_h = Ts_h;
 % r0_h = 10;
 % h0_h = Ts_h;
 
-
 arm_L = 0.1175;
 
 Alloc = [ kf,     kf,     kf,     kf;
@@ -87,21 +85,27 @@ adrcD.pitch = makeADRC_D(10,  3,  (180/pi)*(1/Iyy), Ts);
 adrcD.yaw   = makeADRC_D(4,  3,  (180/pi)*(1/Izz), Ts);
 adrcD.yawRate   = makeADRC_D_firstOrder(5,  2.5,  (180/pi)*(1/Izz), Ts);
 m_add_c = 0;
+%%
+t = readtable("NEW102.csv");
+time = (t.us - t.us(1)) / 1e6;
+close all
 
-% adrcD.roll = makeADRC_D_halfGains(5,  2,  (180/pi)*(1/Ixx), Ts);
-% adrcD.pitch = makeADRC_D_halfGains(5,  2,  (180/pi)*(1/Ixx), Ts);
+plot(time, t.pitch_deg)
+hold on
+plot(time, t.pitch_target_deg)
 
-% ss.h     = makeADRC_D_ss(3,  5,  1,     Ts_h);
-% ss.roll  = makeADRC_D_ss(5,  4,  (180/pi)*(1/Ixx), Ts);
-% ss.pitch = makeADRC_D_ss(4,  4,  (180/pi)*(1/Iyy), Ts);
-% ss.yaw   = makeADRC_D_ss(8,  2,  (180/pi)*(1/Izz), Ts);
-% 
-% % Continuous-time ADRC
-% adrc.z     = makeADRC(7,   3,  1);
-% adrc.roll  = makeADRC(15,  2.5,  1/Ixx);
-% adrc.pitch = makeADRC(15,  2.5,  1/Iyy);
-% adrc.yaw   = makeADRC(5,   8,  1/Izz);
+figure
+plot(time, t.height_request_m)
+hold on
+plot(time, t.height_target_m)
+hold on
+plot(time, t.height_measured_m)
+legend("req", "target", "height")
 
+simin_ref_h = timeseries(t.height_request_m*0.76, time);
+simin_ref_r = timeseries(t.roll_target_deg, time);
+simin_ref_p = timeseries(t.pitch_target_deg, time);
+simin_ref_y = timeseries(t.yaw_rate_target_dps, time);
 
 %%
 data = readtable("NEW091.csv");
@@ -112,6 +116,8 @@ h_td = data.height_target_m;
 
 simin_ref = timeseries(h_req, time);
 simin_td = timeseries(h_td, time);
+
+
 
 %%
 data = readtable('NEW020.csv');

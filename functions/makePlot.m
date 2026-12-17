@@ -30,7 +30,7 @@ arguments
     opts.Grid (1,1) logical = true
     opts.LegendLocation (1,1) string = "best"
     opts.OutputDir (1,1) string = "figures"
-    opts.SaveFig (1,1) logical = true
+    opts.SaveFig (1,1) logical = false
     opts.PlotTypes (1,:) string = "line"
     opts.MarkerSize (1,1) double {mustBePositive} = 8
     opts.YAxis (1,:) string = "left"
@@ -102,8 +102,8 @@ end
 %% Project color palette
 colors = [
     0.350 0.350 0.350;  % Gray
-    0.8 0.3 0.000;      % orange
     0.000 0.447 0.698;  % Blue
+    0.8 0.3 0.000;      % orange
     0.000 0.620 0.451;  % Green
     0.494 0.314 0.627;  % Purple
     0.350 0.350 0.350;  % Gray
