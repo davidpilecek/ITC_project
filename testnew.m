@@ -1,3 +1,20 @@
+
+%%
+clc;clear;close all
+t = readtable("NEW160.csv");
+
+time = (t.us - t.us(1)) / 1e6;
+
+% plot(t.pitch_target_deg)
+% hold on
+% plot(t.pitch_deg)
+
+figure
+plot(t.yaw_rate_dps)
+hold on
+plot(t.yaw_rate_target_dps)
+
+%%
 clc;clear;close all
 t = readtable("YRT031.csv");
 
