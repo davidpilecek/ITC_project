@@ -3,7 +3,7 @@ function [fig, ax] = makePlot(x, y, labels, filename, opts)
 % makePlot - Publication-ready plots for the ITC project.
 %
 % Example:
-% itcPlot(t, [reference, measured], ...
+% makePlot(t, [reference, measured], ...
 %     ["Reference", "Measured"], "altitude_tracking", ...
 %     YLabel="Altitude (m)");
 %
@@ -28,6 +28,10 @@ arguments
     opts.XLim (1,2) double = [-inf inf]
     opts.YLim (1,2) double = [-inf inf]
     opts.Grid (1,1) logical = true
+    opts.GridColor (1,3) double {mustBeGreaterThanOrEqual(opts.GridColor,0),mustBeLessThanOrEqual(opts.GridColor,1)} = [0.85 0.85 0.85]
+    opts.GridAlpha (1,1) double {mustBeGreaterThanOrEqual(opts.GridAlpha,0),mustBeLessThanOrEqual(opts.GridAlpha,1)} = 1
+    opts.GridLineStyle (1,1) string = "-"
+    opts.MinorGrid (1,1) logical = false
     opts.LegendLocation (1,1) string = "best"
     opts.OutputDir (1,1) string = "figures"
     opts.SaveFig (1,1) logical = false
@@ -43,6 +47,7 @@ arguments
     opts.SweepColor (1,3) double = [0 0.447 0.741]
     opts.SweepReferenceIndex (1,1) double = 0
     opts.SweepArrow (1,1) logical = true
+    opts.GridLineWidth (1,1) double {mustBePositive} = 0.3
 end
 
 %% Normalize input data
@@ -268,7 +273,7 @@ set(ax, ...
     'LineWidth', 0.8, ...
     'TickDir', 'out', ...
     'Box', 'off', ...
-    'Layer', 'top', ...
+    'Layer', 'bottom', ...
     'XColor', [0.15 0.15 0.15]);
 
 % , ...
@@ -323,6 +328,28 @@ else
     end
 end
 
+
+%% Grid formatting
+% Apply after yyaxis setup so both axes are configured before export.
+if opts.Grid
+    grid(ax, 'on');
+    ax.GridColor = opts.GridColor;
+    ax.GridAlpha = opts.GridAlpha;
+    ax.GridLineStyle = char(opts.GridLineStyle);
+    ax.GridLineWidth = opts.GridLineWidth;
+
+    if opts.MinorGrid
+        ax.XMinorGrid = 'on';
+        ax.YMinorGrid = 'on';
+    else
+        ax.XMinorGrid = 'off';
+        ax.YMinorGrid = 'off';
+    end
+else
+    grid(ax, 'off');
+    ax.XMinorGrid = 'off';
+    ax.YMinorGrid = 'off';
+end
 
 %% Legend
 

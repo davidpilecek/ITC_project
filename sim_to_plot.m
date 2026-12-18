@@ -1,4 +1,4 @@
-close all
+close all;clc;
 
 % Select time interval [s]
 t_start = 2;
@@ -50,7 +50,26 @@ xlabel("Time [s]")
 ylabel("yawrate [deg/s]")
 grid on
 
+fs = 1 / median(diff(time));
+fs_sim = 1 / median(diff(sim_time));
 
+sim_yawrate_filtered = lowpass(sim_yawrate, 5, fs_sim);
+t_yawrate_f = lowpass(t.yaw_rate_dps, 5, fs);
+
+figure
+plot(sim_time, sim_yawrate_filtered)
+hold on
+plot(time, t_yawrate_f)
+legend("sim", "drone")
+xlabel("Time [s]")
+ylabel("yawrate [deg/s]")
+grid on
+
+%%
+
+
+
+%%
 figure
 plot(time, t.height_measured_m - 0.18)
 yyaxis left
@@ -124,6 +143,14 @@ makePlot({time, sim_time, time}, ...
          labels, "roll_sim_compare", ...
          HeightCm=6,WidthCm =16,...
          YLabel="Roll (deg)");
+
+%%
+labels = ["Reference", "Simulation", "IMU"];
+makePlot({time, sim_time, time}, ...
+         {t.yaw_rate_target_dps, sim_yawrate, t.yaw_rate_dps}, ...
+         labels, "yaw_sim_compare", ...
+         HeightCm=6,WidthCm =16,...
+         YLabel="Yaw Rate (deg/s)");
 
 %%
 labels = ["Reference", "Simulation", "Height"];
@@ -203,8 +230,6 @@ for i = 1:6
     hold on
 end
 
-
-
 %%
 close all;
 
@@ -241,7 +266,7 @@ clc; clear; close all;
 % Configuration
 
 massChanges = [0 1 5 10 20 40];
-controllers = ["pid"];
+controllers = ["pid", "adrc"];
 
 ref = load("ref_height_m0.mat").ans;
 
@@ -270,7 +295,7 @@ for c = controllers
     end
 
     % Parameter sweep plot
-    makePlot(t(2:end), y(2:end), [], ...
+    makePlot(t, y, [], ...
         sprintf("%s_height_mass_sweep_stair", c), ...
         XLabel="Time (s)", ...
         YLabel="Control effort", ...
@@ -281,7 +306,7 @@ for c = controllers
         SweepMode=true, ...
         SweepValues=massChanges, ...
         SweepLabel="c_{mass}", ...
-        SweepReferenceIndex=0, ...
+        SweepReferenceIndex=1, ...
         SweepColor=sweepColor, ...
         PlotTypes = "stairs");
 
